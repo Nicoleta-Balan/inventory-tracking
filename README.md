@@ -30,7 +30,7 @@ Source: `websys_projects_sdbis_2026.pdf`, pages 1-2 (all projects) and 14-15 (Pr
 | 5 | Values stored as numbers on the server, formatted on the client with `Intl.NumberFormat` | Done |
 | 6 | Data kept in a persistent file on the server (JSON, XML or YAML), read and written only through the Express API. MongoDB is accepted instead | Done: `server/data/items.json`, and `users.json` for the accounts |
 | 7 | The value must be numeric; invalid input gets a user-friendly message | Done, in the client and on the server |
-| 8 | Unique serial number: a duplicate returns 409 Conflict | Done; the message appears next to the serial number field |
+| 8 | Unique serial number: a duplicate returns 409 Conflict | Done; the message appears next to the serial number field. The team also has a rule for serial numbers: 5 to 20 characters: letters and digits, with single spaces or dashes between them, such as `AXB 124AXY` |
 | 9 | Tailwind CSS, responsive on mobile and desktop | Done; checked at 375 px and desktop width |
 | 10 | Sorting by name, serial number and value, in JavaScript | Done; the column headers ask the server, which sorts in JavaScript |
 | 11 | Search by name, serial number and value range (example: $100 - $500) | Done |
@@ -48,7 +48,7 @@ Source: `websys_projects_sdbis_2026.pdf`, pages 1-2 (all projects) and 14-15 (Pr
 | 18 | Passwords hashed with bcrypt and authentication with JWT. **Unclear for this project:** page 2 lists it as mandatory for all projects, page 15 lists it as a bonus for Project 6. It is built, so the project is covered in both cases | Done: `/register` and `/login` |
 | 19 | Responsive layout; loading, error and empty states; accessible forms; client validation that mirrors the server | Done |
 | 20 | GitHub repository, public or shared, with regular and meaningful commits from both team members | Repository is public; TO BE COMPLETED: commits from both members |
-| 21 | At least 10 meaningful tests: Supertest for the API, Vitest and React Testing Library with mocked axios for the components | Done: 53 API tests, and 42 client tests, of which 21 are page tests with mocked axios |
+| 21 | At least 10 meaningful tests: Supertest for the API, Vitest and React Testing Library with mocked axios for the components | Done: 61 API tests, and 53 client tests, of which 22 are page tests with mocked axios |
 | 22 | Commented and modular source code | Done |
 
 ### Optional, for additional points (up to 2)
@@ -75,7 +75,7 @@ flowchart LR
 
 | Component | Technology | Responsibility |
 |---|---|---|
-| Client | React 19.3.1, Vite 8.4.6, React Router 7.18.8, Axios 1.23.0, Tailwind CSS 4.3.5 | pages, form checks, formatting; calls the API through `src/services/` |
+| Client | React 19.3.1, Vite 8.4.6, React Router 7.18.8, Axios 1.23.0, Tailwind CSS 4.3.5, lucide-react (icons), Inter (font) | pages, form checks, formatting; calls the API through `src/services/` |
 | Server | Node.js, Express 5.3.0 | REST API under `/api`: accounts, validation, search, sorting, totals, CSV |
 | Login | bcryptjs, jsonwebtoken, express-rate-limit | password hashes, tokens, limit on failed attempts |
 | Data | JSON files, `server/data/items.json` and `users.json` | keep the items and accounts between restarts |
@@ -86,7 +86,7 @@ Path of a request on the server:
 2. `middleware/requireLogin.js` checks the token and finds the user. Without a valid token the request stops here with 401.
 3. `routes/items.js` matches the route.
 4. `middleware/validate.js` checks the id, body or query using the rules in `validation/itemRules.js`, and stops invalid requests with 400.
-5. `services/itemService.js` applies the business rules, such as the unique serial number, and lets users reach only their own items. `services/csvService.js` builds the CSV.
+5. `services/itemService.js` applies the business rules, such as the rule for serial numbers and their uniqueness, and lets users reach only their own items. `services/csvService.js` builds the CSV.
 6. `data/jsonStore.js`, the only module that touches the files, reads or saves the data. Changes run one at a time, and each is written to a temporary file and then renamed, so a crash cannot leave a half-written file.
 7. Any error goes to `middleware/errorHandler.js`, which answers in one JSON format.
 
@@ -127,7 +127,7 @@ erDiagram
         string id PK "UUID made by the server"
         string userId FK "the owner"
         string name "1 to 100 characters"
-        string serialNumber "1 to 50 characters, unique per user"
+        string serialNumber "5 to 20 characters, unique per user"
         number value "0 to 1000000000, at most 2 decimals"
         string category "Other when missing"
         string purchaseDate "YYYY-MM-DD or null"
@@ -139,10 +139,12 @@ erDiagram
 | `id` | made by the server | ignored if the client sends it |
 | `userId` | made by the server | the logged-in user, ignored if the client sends it |
 | `name` | yes | 1 to 100 characters |
-| `serialNumber` | yes | 1 to 50 characters, unique inside one user's inventory; upper and lower case count as the same |
+| `serialNumber` | yes | 5 to 20 characters: letters and digits, with single spaces or dashes between them, such as `AXB 124AXY`. Small letters are changed to capitals. Unique inside one user's inventory; upper and lower case count as the same |
 | `value` | yes | a JSON number from 0 to 1000000000, at most 2 decimals; the text `"399"` is refused |
 | `category` | no | at most 50 characters; saved as `"Other"` when missing |
 | `purchaseDate` | no | a real date, not in the future; saved as `null` when missing |
+
+**The serial number rule is the team's own.** The PDF asks only for a unique serial number. Our rule keeps them all in capital letters and refuses other signs, double spaces and very short numbers, while both examples of the PDF (`AXB 124AXY`, `S40AZBDE4`) are accepted. An item saved before the rule existed can still be edited and may keep its old number; a changed number must follow the rule. The rule is `SERIAL_PATTERN` in `server/validation/itemRules.js` and in `client/src/utils/itemForm.js`.
 
 Making `category` and `purchaseDate` optional is the team's choice: the PDF lists the fields but does not say which are required.
 
@@ -212,7 +214,7 @@ A route inside a router is mounted under a prefix, so `router.get('/')` can real
 |---|---|---|
 | `/login` | `LoginPage` | log in |
 | `/register` | `LoginPage` with `isNewAccount` | create an account |
-| `/` | `InventoryPage` | table with sorting, search, value range, total, delete with confirmation, CSV export |
+| `/` | `InventoryPage` | summary, table with sorting, search, value range, total, delete with confirmation, CSV export |
 | `/items/new` | `ItemFormPage` | add an item |
 | `/items/:id/edit` | `ItemFormPage` | edit an item |
 | `/report` | `ReportPage` | printable report with Name, Serial Number, Value and the total |
@@ -284,14 +286,14 @@ The PDF asks for at least 10 meaningful tests.
 
 | Level | Command | Number of tests | Tools (PDF) |
 |---|---|---|---|
-| API | `cd server && npm run test:run` | 53: 34 for items, 19 for accounts | Vitest 5.1.2, Supertest 7.3.2 |
-| Client | `cd client && npm test` | 42: 21 for pages, 21 for the functions in `src/utils` | Vitest 5.1.2, React Testing Library 16.3.3, mocked axios |
+| API | `cd server && npm run test:run` | 61: 42 for items, 19 for accounts | Vitest 5.1.2, Supertest 7.3.2 |
+| Client | `cd client && npm test` | 53: 22 for pages, 31 for the functions in `src/utils` | Vitest 5.1.2, React Testing Library 16.3.3, mocked axios |
 
-The API tests cover adding, editing and deleting, validation, duplicate serial numbers, search, sorting, the total, the CSV, CORS, unexpected errors, register, login, invalid tokens, and that one user cannot reach the items of another.
+The API tests cover adding, editing and deleting, validation, the serial number rule, duplicates, search, sorting, the total, the CSV, CORS, unexpected errors, register, login, invalid tokens, and that one user cannot reach the items of another.
 
-Last API run: 28 December 2026, all 53 passed on Node.js 22.24. Last client run: the same day and version, all 42 passed, and `npm run build` succeeded. Update these numbers if the tests change.
+Last API run: 28 December 2026, all 61 passed on Node.js 22.24. Last client run: the same day and version, all 53 passed, and `npm run build` succeeded. Update these numbers if the tests change.
 
-Checked in Chromium against the real server after login was added: register, login, wrong password, log out, separate inventories, adding, the CSV, the report page and a 375 px phone width. Checked before that and not repeated: adding, editing, deleting, error messages, sorting, search by serial number and value range, CSV, printing. Checked on the published version on 28 December 2026: the login page loads, inner addresses open directly, the API refuses requests without a login (401), and only the Netlify address is allowed by CORS. Not checked: Firefox and Safari.
+Checked in Chromium against the real server after login was added: register, login, wrong password, log out, separate inventories, adding, the CSV, the report page and a 375 px phone width. Checked before that and not repeated: adding, editing, deleting, error messages, sorting, search by serial number and value range, CSV, printing. Checked on the published version on 28 December 2026: the login page loads, inner addresses open directly, the API refuses requests without a login (401), and only the Netlify address is allowed by CORS. Checked in Chromium against the real server after the new design: adding items, serial number errors, editing an item with an old serial number, search, the CSV, printing, and widths of 320, 375 and 768 px. Not checked: Firefox and Safari.
 
 ## 9. Publishing
 
@@ -317,6 +319,7 @@ Laboratory 9 records each decision with its context, alternatives and consequenc
 | Token kept in `localStorage`, as in Laboratory 6 | token in a cookie that scripts cannot read | simple, and survives a refresh, but a harmful script in the page could read it; that is why it expires | TO BE COMPLETED |
 | A login lasts 2 hours | 15 minutes, as in Laboratory 6 | nobody is logged out in the middle of the presentation, but a stolen token works for longer | TO BE COMPLETED |
 | Serial number unique per user | unique for the whole application | users do not affect each other and cannot find out what others own | TO BE COMPLETED |
+| A rule for serial numbers: letters and digits, with single spaces or dashes | one fixed form such as `LAP-004217`, or any text | the examples of the PDF and most real serial numbers fit, but numbers do not all look alike, and a number with another sign, such as `/`, is refused | TO BE COMPLETED |
 | Tailwind CSS (PDF) | plain CSS, as in the labs | styles sit next to the elements, with ready-made phone and print variants, but the class lists get long | TO BE COMPLETED |
 
 ## 11. Known limitations
@@ -346,7 +349,7 @@ inventory-app/
 │       ├── main.jsx, App.jsx   start of the application and its routes
 │       ├── config.js           API address, category suggestions
 │       ├── pages/              one file per page, and pages.test.jsx
-│       ├── components/         table, forms, search bar, dialog, CSV button, layout, RequireLogin
+│       ├── components/         table, forms, summary, page header, search bar, dialog, CSV button, layout, RequireLogin
 │       ├── context/            AuthProvider.jsx, AuthContext.js, useAuth.js: who is logged in
 │       ├── hooks/              useItems.js, useDebouncedValue.js
 │       ├── services/           itemsApi.js, authApi.js: requests to the API; session.js: saved login

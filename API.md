@@ -27,10 +27,12 @@ Authorization: Bearer <token>
 | `id` | string (UUID) | made by the server, ignored if the client sends it |
 | `userId` | string (UUID) | the owner, taken from the token, ignored if the client sends it |
 | `name` | string | required, 1 to 100 characters |
-| `serialNumber` | string | required, 1 to 50 characters, unique inside one user's inventory (upper and lower case count as the same) |
+| `serialNumber` | string | required, 5 to 20 characters: letters and digits, with single spaces or dashes between them, such as `AXB 124AXY`. Saved in capitals. Unique inside one user's inventory (upper and lower case count as the same) |
 | `value` | number | required, 0 to 1000000000, at most 2 decimals. A JSON number, so `"399"` is refused |
 | `category` | string | optional, at most 50 characters, saved as `"Other"` when missing or empty |
 | `purchaseDate` | string or null | optional, a real date as `YYYY-MM-DD`, not in the future, saved as `null` when missing or empty |
+
+An item saved before the serial number rule existed may keep its old number in a `PUT`. As soon as the number changes, it must follow the rule.
 
 Texts are trimmed before they are checked and saved. Values are plain numbers; the client formats them with `Intl.NumberFormat`.
 
