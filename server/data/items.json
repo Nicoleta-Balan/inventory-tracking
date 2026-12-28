@@ -1,18 +1,1 @@
-[
-  {
-    "id": "5b0c1a52-6a0e-4d0c-9d0f-0a4f4f0f7a11",
-    "name": "Xbox One",
-    "serialNumber": "AXB 124AXY",
-    "value": 399,
-    "category": "Electronics",
-    "purchaseDate": "2024-11-29"
-  },
-  {
-    "id": "c2f6a7de-3b1f-4a52-8a0d-6f1f0c9e2b34",
-    "name": "Samsung TV",
-    "serialNumber": "S40AZBDE4",
-    "value": 599.99,
-    "category": "Electronics",
-    "purchaseDate": "2023-05-14"
-  }
-]
+[]

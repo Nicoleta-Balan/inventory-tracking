@@ -1,5 +1,6 @@
 /**
  * Business rules for items: search, sorting, totals and unique serial numbers.
+ * Every item has the id of its owner (userId), and users reach only their own items.
  * It receives the store as a parameter and does not know that the data is in a file.
  */
 const { randomUUID } = require('node:crypto');
@@ -36,10 +37,13 @@ function sumValues(items) {
   return cents / 100;
 }
 
-/** Throws 409 if another item has this serial number. `ownId` is the item being edited. */
-function assertUniqueSerial(items, serialNumber, ownId) {
+/** Throws 409 if another item in the same inventory has this serial number. `ownId` is the item being edited. */
+function assertUniqueSerial(items, userId, serialNumber, ownId) {
   const duplicate = items.some(
-    (item) => item.id !== ownId && normalize(item.serialNumber) === normalize(serialNumber)
+    (item) =>
+      item.userId === userId &&
+      item.id !== ownId &&
+      normalize(item.serialNumber) === normalize(serialNumber)
   );
   if (duplicate) {
     const message = `Another item already has the serial number "${serialNumber}".`;
@@ -47,48 +51,50 @@ function assertUniqueSerial(items, serialNumber, ownId) {
   }
 }
 
-/** Returns the position of the item, or throws 404. */
-function findIndexOrFail(items, id) {
+/** Returns the position of the item. Throws 404 if there is none, 403 if it is another user's. */
+function findIndexOrFail(items, userId, id) {
   const index = items.findIndex((item) => item.id === id);
   if (index === -1) throw new HttpError(404, 'The item was not found.');
+  if (items[index].userId !== userId) throw new HttpError(403, 'This item belongs to another account.');
   return index;
 }
 
 function createItemService(store) {
   return {
-    async list(options) {
-      const items = sortItems(filterItems(await store.readAll(), options), options);
+    async list(userId, options) {
+      const own = (await store.readAll()).filter((item) => item.userId === userId);
+      const items = sortItems(filterItems(own, options), options);
       return { items, count: items.length, totalValue: sumValues(items) };
     },
 
-    async getById(id) {
+    async getById(userId, id) {
       const items = await store.readAll();
-      return items[findIndexOrFail(items, id)];
+      return items[findIndexOrFail(items, userId, id)];
     },
 
     // store.change() runs one change at a time, so two requests sent together
     // cannot both pass the serial number check.
-    create(data) {
+    create(userId, data) {
       return store.change((items) => {
-        assertUniqueSerial(items, data.serialNumber);
-        const item = { id: randomUUID(), ...data };
+        assertUniqueSerial(items, userId, data.serialNumber);
+        const item = { id: randomUUID(), userId, ...data };
         items.push(item);
         return item;
       });
     },
 
-    update(id, data) {
+    update(userId, id, data) {
       return store.change((items) => {
-        const index = findIndexOrFail(items, id);
-        assertUniqueSerial(items, data.serialNumber, id);
-        items[index] = { id, ...data };
+        const index = findIndexOrFail(items, userId, id);
+        assertUniqueSerial(items, userId, data.serialNumber, id);
+        items[index] = { id, userId, ...data };
         return items[index];
       });
     },
 
-    remove(id) {
+    remove(userId, id) {
       return store.change((items) => {
-        const [removed] = items.splice(findIndexOrFail(items, id), 1);
+        const [removed] = items.splice(findIndexOrFail(items, userId, id), 1);
         return removed;
       });
     },

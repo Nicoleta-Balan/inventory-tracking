@@ -1,0 +1,9 @@
+# Tells Netlify how to build and publish the React client.
+# VITE_API_URL is set in the Netlify project settings, not here.
+[build]
+  base = "client"
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "24"

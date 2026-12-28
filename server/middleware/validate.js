@@ -3,9 +3,17 @@
  * Clean data is kept in res.locals, where the route handler reads it.
  */
 const { HttpError } = require('../utils/HttpError');
+const { checkCredentials } = require('../validation/authRules');
 const { checkItem, checkListQuery, isValidId } = require('../validation/itemRules');
 
 const hasErrors = (errors) => Object.keys(errors).length > 0;
+
+function validateCredentials(req, res, next) {
+  const { errors, credentials } = checkCredentials(req.body);
+  if (hasErrors(errors)) throw new HttpError(400, 'Please correct the highlighted fields.', errors);
+  res.locals.credentials = credentials;
+  next();
+}
 
 function validateItem(req, res, next) {
   const { errors, item } = checkItem(req.body);
@@ -26,4 +34,4 @@ function validateId(req, res, next) {
   next();
 }
 
-module.exports = { validateItem, validateListQuery, validateId };
+module.exports = { validateCredentials, validateItem, validateListQuery, validateId };

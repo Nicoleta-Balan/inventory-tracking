@@ -1,14 +1,17 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '../App';
-import { client, httpError } from '../test/mockAxios';
+import { clearSession, loadSession, saveSession } from '../services/session';
+import { client, httpError, interceptors } from '../test/mockAxios';
 
 vi.mock('axios', async () => (await import('../test/mockAxios')).axiosModule);
 
 const XBOX = { id: 'a1', name: 'Xbox One', serialNumber: 'AXB124AXY', value: 399, category: 'Electronics', purchaseDate: '2024-11-29' };
 const TV = { id: 'b2', name: 'Samsung TV', serialNumber: 'S40AZBDE4', value: 599.99, category: 'Electronics', purchaseDate: null };
+
+const SESSION = { token: 'token-from-server', user: { id: 'u1', email: 'ana@example.com' } };
 
 /** Opens the app at an address, as if it was typed in the browser */
 const openPage = (address) => {
@@ -21,6 +24,7 @@ const openPage = (address) => {
 };
 
 beforeEach(() => {
+  saveSession(SESSION); // most tests start logged in
   client.get.mockReset().mockResolvedValue({ data: { success: true, items: [XBOX, TV], count: 2, totalValue: 998.99 } });
   client.post.mockReset();
   client.put.mockReset();
@@ -174,5 +178,78 @@ describe('report page', () => {
 
     await user.click(screen.getByRole('button', { name: 'Print report' }));
     expect(print).toHaveBeenCalled();
+  });
+});
+
+describe('login', () => {
+  const fillCredentials = async (user) => {
+    await user.type(screen.getByLabelText('Email'), 'ana@example.com');
+    await user.type(screen.getByLabelText('Password'), 'correct horse');
+  };
+
+  it.each(['/', '/items/new', '/items/a1/edit', '/report'])('sends a visitor from %s to the login page', (address) => {
+    clearSession();
+    openPage(address);
+    expect(screen.getByRole('heading', { name: 'Log in' })).toBeInTheDocument();
+    expect(screen.queryByRole('navigation')).not.toBeInTheDocument();
+    expect(client.get).not.toHaveBeenCalled();
+  });
+
+  it('logs in, remembers the session and opens the items', async () => {
+    clearSession();
+    client.post.mockResolvedValue({ data: { success: true, ...SESSION } });
+    const user = openPage('/login');
+    await fillCredentials(user);
+    await user.click(screen.getByRole('button', { name: 'Log in' }));
+
+    expect(client.post).toHaveBeenCalledWith('/login', { email: 'ana@example.com', password: 'correct horse' });
+    expect(await screen.findByRole('rowheader', { name: /Xbox One/ })).toBeInTheDocument();
+    expect(screen.getByText('ana@example.com')).toBeInTheDocument();
+    expect(loadSession()).toEqual(SESSION);
+  });
+
+  it('shows the message of the server for a wrong password', async () => {
+    clearSession();
+    client.post.mockRejectedValue(httpError(401, { success: false, message: 'Wrong email or password.' }));
+    const user = openPage('/login');
+    await fillCredentials(user);
+    await user.click(screen.getByRole('button', { name: 'Log in' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Wrong email or password.');
+    expect(loadSession()).toBeNull();
+  });
+
+  it('checks the register form before sending, then shows a used email (409) next to that field', async () => {
+    clearSession();
+    const message = 'An account with this email already exists.';
+    client.post.mockRejectedValue(httpError(409, { success: false, message, errors: { email: message } }));
+    const user = openPage('/register');
+    await fillCredentials(user);
+    await user.type(screen.getByLabelText('Repeat password'), 'something else');
+    await user.click(screen.getByRole('button', { name: 'Create an account' }));
+    expect(screen.getByLabelText('Repeat password')).toHaveAccessibleDescription('The two passwords are not the same.');
+    expect(client.post).not.toHaveBeenCalled();
+
+    await user.clear(screen.getByLabelText('Repeat password'));
+    await user.type(screen.getByLabelText('Repeat password'), 'correct horse');
+    await user.click(screen.getByRole('button', { name: 'Create an account' }));
+    await waitFor(() => expect(screen.getByLabelText('Email')).toHaveAccessibleDescription(message));
+  });
+
+  it('forgets the session after Log out', async () => {
+    const user = openPage('/');
+    await user.click(screen.getByRole('button', { name: 'Log out' }));
+    expect(screen.getByRole('heading', { name: 'Log in' })).toBeInTheDocument();
+    expect(loadSession()).toBeNull();
+  });
+
+  it('sends the token with every item request, and logs out when the server answers 401', async () => {
+    expect(interceptors.onRequest({ headers: {} }).headers.Authorization).toBe('Bearer token-from-server');
+
+    openPage('/');
+    await screen.findByRole('rowheader', { name: /Xbox One/ });
+    await act(() => interceptors.onError(httpError(401, {})).catch(() => {}));
+    expect(screen.getByRole('alert')).toHaveTextContent('Your session has ended');
+    expect(loadSession()).toBeNull();
   });
 });

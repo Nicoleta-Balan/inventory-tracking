@@ -1,6 +1,6 @@
 # Inventory Tracking
 
-Project 6, "Development of web systems". A web application that tracks personal inventory: each item has a name, a serial number and an estimated value, and the inventory can be printed as an HTML report or exported as CSV.
+Project 6, "Development of web systems". A web application that tracks personal inventory: each user has an account and a separate inventory, each item has a name, a serial number and an estimated value, and the inventory can be printed as an HTML report or exported as CSV.
 
 > **Draft, 28 December 2026.** Server and client are described from their code. What is still marked **TO BE COMPLETED** depends on the team: names, addresses, the presentation, the team's reasons and who did what. **(PDF)** marks what the project requirements ask for.
 
@@ -28,7 +28,7 @@ Source: `websys_projects_sdbis_2026.pdf`, pages 1-2 (all projects) and 14-15 (Pr
 | 3 | Printable HTML report with Name, Serial Number and Value | Done: `/report` |
 | 4 | CSV export with `Content-Type: text/csv` and `Content-Disposition: attachment` | Done |
 | 5 | Values stored as numbers on the server, formatted on the client with `Intl.NumberFormat` | Done |
-| 6 | Data kept in a persistent file on the server (JSON, XML or YAML), read and written only through the Express API. MongoDB is accepted instead | Done: `server/data/items.json` |
+| 6 | Data kept in a persistent file on the server (JSON, XML or YAML), read and written only through the Express API. MongoDB is accepted instead | Done: `server/data/items.json`, and `users.json` for the accounts |
 | 7 | The value must be numeric; invalid input gets a user-friendly message | Done, in the client and on the server |
 | 8 | Unique serial number: a duplicate returns 409 Conflict | Done; the message appears next to the serial number field |
 | 9 | Tailwind CSS, responsive on mobile and desktop | Done; checked at 375 px and desktop width |
@@ -42,13 +42,13 @@ Source: `websys_projects_sdbis_2026.pdf`, pages 1-2 (all projects) and 14-15 (Pr
 |---|---|---|
 | 13 | Node.js 24 LTS (minimum 22.12), Express 5, React 19 with Vite, React Router, Axios; npm with a committed `package-lock.json` | Done |
 | 14 | Resources under `/api`, correct HTTP methods, one JSON format: `{ "success": true, ... }` or `{ "success": false, "message": "..." }` | Done |
-| 15 | Server validation of params, query and body; codes 200/201/204, 400, 401, 403, 404, 409, 500; one central error-handling middleware | Done, except 401 and 403, which do not apply without login (see 18) |
+| 15 | Server validation of params, query and body; codes 200/201/204, 400, 401, 403, 404, 409, 500; one central error-handling middleware | Done |
 | 16 | `routes/`, `middleware/`, `services/`, and `data/` or `models/`; `app.js` exported separately from `server.js` | Done |
 | 17 | Environment variables, helmet, CORS restricted to the frontend origins, size limit on `express.json` | Done |
-| 18 | Passwords hashed with bcrypt and authentication with JWT. **Unclear for this project:** page 2 lists it as mandatory for all projects, page 15 lists it as a bonus for Project 6. Ask the teacher | Not built |
+| 18 | Passwords hashed with bcrypt and authentication with JWT. **Unclear for this project:** page 2 lists it as mandatory for all projects, page 15 lists it as a bonus for Project 6. It is built, so the project is covered in both cases | Done: `/register` and `/login` |
 | 19 | Responsive layout; loading, error and empty states; accessible forms; client validation that mirrors the server | Done |
 | 20 | GitHub repository, public or shared, with regular and meaningful commits from both team members | TO BE COMPLETED: no repository yet in this folder |
-| 21 | At least 10 meaningful tests: Supertest for the API, Vitest and React Testing Library with mocked axios for the components | Done: 34 API tests, and 33 client tests, of which 12 are page tests with mocked axios |
+| 21 | At least 10 meaningful tests: Supertest for the API, Vitest and React Testing Library with mocked axios for the components | Done: 53 API tests, and 42 client tests, of which 21 are page tests with mocked axios |
 | 22 | Commented and modular source code | Done |
 
 ### Optional, for additional points (up to 2)
@@ -59,47 +59,75 @@ Source: `websys_projects_sdbis_2026.pdf`, pages 1-2 (all projects) and 14-15 (Pr
 | Import from JSON, XML or YAML files | Not built |
 | Total at the bottom of the table, and items above a value threshold highlighted | Total done; highlighting not built |
 | Bonus: charts by value, category or value range | Not built |
-| Bonus: accounts with bcrypt and JWT, each user with their own inventory | Not built |
+| Bonus: accounts with bcrypt and JWT, each user with their own inventory | Done |
 | Bonus: PDF report | Not built. The printable report can be saved as PDF from the browser, but no pdfkit or jsPDF report exists |
 
 ## 2. Architecture
 
-The client, the API and the data file exist. Netlify and Railway or Render show the planned publishing; locally both parts run on one computer.
+The client, the API and the data files exist. Netlify and Railway or Render show the planned publishing; locally both parts run on one computer.
 
 ```mermaid
 flowchart LR
     U["Browser<br/>React client"] -- "HTML, JS, CSS" --> N["Netlify<br/>static files"]
     U -- "HTTPS + JSON (Axios)" --> E["Railway or Render<br/>Express 5 API under /api"]
-    E -- "read / write" --> D[("Data file<br/>on the server")]
+    E -- "read / write" --> D[("items.json, users.json<br/>on the server")]
 ```
 
 | Component | Technology | Responsibility |
 |---|---|---|
-| Client | React 19.3.1, Vite 8.4.6, React Router 7.18.8, Axios 1.23.0, Tailwind CSS 4.3.5 | pages, form checks, formatting; calls the API through `src/services/itemsApi.js` |
-| Server | Node.js, Express 5.3.0 | REST API under `/api`: validation, search, sorting, totals, CSV |
-| Data | JSON file, `server/data/items.json` | keeps the items between restarts |
+| Client | React 19.3.1, Vite 8.4.6, React Router 7.18.8, Axios 1.23.0, Tailwind CSS 4.3.5 | pages, form checks, formatting; calls the API through `src/services/` |
+| Server | Node.js, Express 5.3.0 | REST API under `/api`: accounts, validation, search, sorting, totals, CSV |
+| Login | bcryptjs, jsonwebtoken, express-rate-limit | password hashes, tokens, limit on failed attempts |
+| Data | JSON files, `server/data/items.json` and `users.json` | keep the items and accounts between restarts |
 
 Path of a request on the server:
 
 1. `app.js` applies helmet, CORS and `express.json`.
-2. `routes/items.js` matches the route.
-3. `middleware/validate.js` checks the id, body or query using the rules in `validation/itemRules.js`, and stops invalid requests with 400.
-4. `services/itemService.js` applies the business rules, such as the unique serial number. `services/csvService.js` builds the CSV.
-5. `data/itemStore.js`, the only module that touches the file, reads or saves the data. Changes run one at a time, and each is written to a temporary file and then renamed, so a crash cannot leave a half-written file.
-6. Any error goes to `middleware/errorHandler.js`, which answers in one JSON format.
+2. `middleware/requireLogin.js` checks the token and finds the user. Without a valid token the request stops here with 401.
+3. `routes/items.js` matches the route.
+4. `middleware/validate.js` checks the id, body or query using the rules in `validation/itemRules.js`, and stops invalid requests with 400.
+5. `services/itemService.js` applies the business rules, such as the unique serial number, and lets users reach only their own items. `services/csvService.js` builds the CSV.
+6. `data/jsonStore.js`, the only module that touches the files, reads or saves the data. Changes run one at a time, and each is written to a temporary file and then renamed, so a crash cannot leave a half-written file.
+7. Any error goes to `middleware/errorHandler.js`, which answers in one JSON format.
 
-Security measures: helmet headers, CORS limited to the origins in `CORS_ORIGIN`, JSON bodies limited to 100 KB, server validation of every input, internal error details hidden from the client, and protection against formulas in the CSV. There is no login.
+How login works:
+
+```mermaid
+sequenceDiagram
+    participant C as React client
+    participant S as Express API
+    participant F as users.json
+    C->>S: POST /api/auth/login (email, password)
+    S->>F: find the user with this email
+    S->>S: bcrypt compares the password with the saved hash
+    S-->>C: 200 with a signed token (JWT)
+    C->>C: saves the token in localStorage
+    C->>S: GET /api/items with "Authorization: Bearer token"
+    S->>S: checks the signature and the expiry time
+    S-->>C: only the items of this user
+```
+
+Registering is the same, except that the server first hashes the new password and saves the user. When a token has expired, the API answers 401 and the client opens the login page.
+
+Security measures: helmet headers, CORS limited to the origins in `CORS_ORIGIN`, JSON bodies limited to 100 KB, server validation of every input, internal error details hidden from the client, protection against formulas in the CSV, passwords saved only as bcrypt hashes, signed tokens that expire, and a limit on failed logins.
 
 ## 3. Data model
 
-Rules from `server/validation/itemRules.js`; the fields match the objects in `server/data/items.json`.
+Rules from `server/validation/itemRules.js` and `authRules.js`; the fields match the objects in `server/data/items.json` and `users.json`.
 
 ```mermaid
 erDiagram
+    USER ||--o{ ITEM : owns
+    USER {
+        string id PK "UUID made by the server"
+        string email UK "lower case"
+        string passwordHash "bcrypt, never sent to the client"
+    }
     ITEM {
         string id PK "UUID made by the server"
+        string userId FK "the owner"
         string name "1 to 100 characters"
-        string serialNumber UK "1 to 50 characters"
+        string serialNumber "1 to 50 characters, unique per user"
         number value "0 to 1000000000, at most 2 decimals"
         string category "Other when missing"
         string purchaseDate "YYYY-MM-DD or null"
@@ -109,19 +137,23 @@ erDiagram
 | Field | Required | Validation rule |
 |---|---|---|
 | `id` | made by the server | ignored if the client sends it |
+| `userId` | made by the server | the logged-in user, ignored if the client sends it |
 | `name` | yes | 1 to 100 characters |
-| `serialNumber` | yes | 1 to 50 characters, unique; upper and lower case count as the same |
+| `serialNumber` | yes | 1 to 50 characters, unique inside one user's inventory; upper and lower case count as the same |
 | `value` | yes | a JSON number from 0 to 1000000000, at most 2 decimals; the text `"399"` is refused |
 | `category` | no | at most 50 characters; saved as `"Other"` when missing |
 | `purchaseDate` | no | a real date, not in the future; saved as `null` when missing |
 
 Making `category` and `purchaseDate` optional is the team's choice: the PDF lists the fields but does not say which are required.
 
-Data file: `server/data/items.json`, an array of items that starts with the two examples from the PDF. It is not in `server/.gitignore`, so items added locally will appear as changes in Git.
+For an account, the email must look like `name@example.com`, and the password needs at least 8 characters and at most 72 bytes.
+
+Data files: `server/data/items.json` starts empty, because every item needs an owner. It is not in `server/.gitignore`, so items added locally will appear as changes in Git. `server/data/users.json` is made when the first account is created, and is ignored by Git.
 
 ```json
 {
   "id": "5b0c1a52-6a0e-4d0c-9d0f-0a4f4f0f7a11",
+  "userId": "8e1f7c70-52a5-4a4e-9c0b-3d2b6f1f7a90",
   "name": "Xbox One",
   "serialNumber": "AXB 124AXY",
   "value": 399,
@@ -132,31 +164,37 @@ Data file: `server/data/items.json`, an array of items that starts with the two 
 
 ## 4. REST API
 
-Full details and examples are in [API.md](API.md). The routes match `server/app.js` and `server/routes/items.js`, and the codes below were checked with requests or tests on 28 December 2026.
+Full details and examples are in [API.md](API.md). The routes match `server/app.js` and the files in `server/routes/`, and the codes below were checked with requests or tests on 28 December 2026.
 
 | Method | Path | Body or parameters | Codes |
 |---|---|---|---|
+| POST | `/api/auth/register` | `email`, `password` | 201, 400, 409, 429 |
+| POST | `/api/auth/login` | `email`, `password` | 200, 400, 401, 429 |
 | GET | `/api/items` | query: `search`, `minValue`, `maxValue`, `sort`, `order` | 200, 400 |
 | GET | `/api/items/export.csv` | same query parameters | 200 (`text/csv` attachment), 400 |
-| GET | `/api/items/:id` | none | 200, 400, 404 |
+| GET | `/api/items/:id` | none | 200, 400, 403, 404 |
 | POST | `/api/items` | `name`, `serialNumber`, `value`, `category`, `purchaseDate` | 201, 400, 409, 413 |
-| PUT | `/api/items/:id` | the whole item | 200, 400, 404, 409, 413 |
-| DELETE | `/api/items/:id` | none | 200, 400, 404 |
+| PUT | `/api/items/:id` | the whole item | 200, 400, 403, 404, 409, 413 |
+| DELETE | `/api/items/:id` | none | 200, 400, 403, 404 |
 | GET | `/api/health` | none | 200 |
 
+- Every `/api/items` route also returns 401 without a valid token in the `Authorization: Bearer <token>` header.
 - `search` looks in the name and the serial number. `minValue` and `maxValue` are both included in the range.
 - `sort` is `name`, `serialNumber` or `value`; `order` is `asc` or `desc`.
 - The list response also has `count` and `totalValue`, calculated after filtering.
 - `PUT` replaces the whole item, so a missing `category` or `purchaseDate` returns to its default.
 
-Errors have the form `{ "success": false, "message": "...", "errors": { "field": "..." } }`, where `errors` is present for invalid fields and duplicate serial numbers.
+Errors have the form `{ "success": false, "message": "...", "errors": { "field": "..." } }`, where `errors` is present for invalid fields, duplicate serial numbers and emails already used.
 
 | Code | When |
 |---|---|
 | 400 | invalid field, parameter or id, or malformed JSON |
+| 401 | not logged in, token expired or not valid, or wrong email or password |
+| 403 | the item belongs to another account |
 | 404 | no such item, or unknown route |
-| 409 | another item already has this serial number |
+| 409 | another of the user's items has this serial number, or the email already has an account |
 | 413 | body larger than 100 KB |
+| 429 | more than 10 failed login or register attempts in 15 minutes |
 | 500 | unexpected server error |
 
 To list the routes directly from the code, as in Laboratory 9:
@@ -172,17 +210,21 @@ A route inside a router is mounted under a prefix, so `router.get('/')` can real
 
 | Path | Component | Purpose |
 |---|---|---|
+| `/login` | `LoginPage` | log in |
+| `/register` | `LoginPage` with `isNewAccount` | create an account |
 | `/` | `InventoryPage` | table with sorting, search, value range, total, delete with confirmation, CSV export |
 | `/items/new` | `ItemFormPage` | add an item |
 | `/items/:id/edit` | `ItemFormPage` | edit an item |
 | `/report` | `ReportPage` | printable report with Name, Serial Number, Value and the total |
 | any other | `NotFoundPage` | page not found |
 
+- Every page except `/login`, `/register` and "page not found" opens only after login; `components/RequireLogin.jsx` sends other visitors to `/login`.
+- `context/AuthProvider.jsx` keeps who is logged in and shares it with all components.
 - Search and sorting are kept in the page address (for example `/?search=tv&sort=value`), so the table, the report and the CSV show the same items.
 - The server does the searching and sorting; the client sends the settings.
 - `src/utils/itemForm.js` repeats the server's rules, so mistakes are shown before anything is sent.
 
-Pictures, with sample items: [table](screenshots/items.png), [phone](screenshots/items-phone.png), [form errors](screenshots/form-errors.png), [report](screenshots/report.png).
+Pictures, with sample items: [login](screenshots/login.png), [table](screenshots/items.png), [phone](screenshots/items-phone.png), [form errors](screenshots/form-errors.png), [report](screenshots/report.png).
 
 ## 6. Installation
 
@@ -193,7 +235,13 @@ Needs Node.js 24 LTS (minimum 22.12) and npm.
 ```bash
 cd server
 npm ci
-cp .env.example .env     # optional: every variable has a default
+cp .env.example .env
+node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
+```
+
+The last command prints a random key. Open `server/.env` in the editor and paste the key after `JWT_SECRET=`. This is needed once; without it the server stops with a message. Then start the server:
+
+```bash
 npm run dev              # http://localhost:3000, restarts when the code changes
 ```
 
@@ -208,6 +256,8 @@ cp .env.example .env     # optional: the default is http://localhost:3000
 npm run dev              # http://localhost:5173
 ```
 
+The first page is the login page. Choose "Create an account"; any email in the right form works, because no message is sent to it.
+
 Port 5173 is fixed because the server allows that address. If it is taken, the client stops with an error instead of choosing another port. `npm run build` creates the version to publish in `client/dist`.
 
 Check: ask someone outside the team to install the project using only this page. Every question they ask is a sentence missing here.
@@ -219,9 +269,12 @@ Check: ask someone outside the team to install the project using only this page.
 | Variable | Where | Required | Role |
 |---|---|---|---|
 | `VITE_API_URL` | client | when published (default `http://localhost:3000`) | address of the API, without a final `/`. Public, and fixed when the client is built |
+| `JWT_SECRET` | server | **yes** | secret key that signs the tokens, at least 32 characters. Use a different one online. Changing it logs everybody out |
+| `JWT_EXPIRES_IN` | server | no (default `2h`) | how long a login lasts, for example `15m` or `1d` |
 | `PORT` | server | no (default `3000`) | port the API listens on |
 | `CORS_ORIGIN` | server | no (default `http://localhost:5173`) | frontend origins allowed to call the API, separated by commas, without a final `/` |
-| `DATA_FILE` | server | no (default `./data/items.json`) | file that stores the items; relative paths start from `server/` |
+| `DATA_FILE` | server | no (default `./data/items.json`) | file that stores the items; relative paths start from `server/`. The accounts go in `users.json` in the same folder |
+| `TRUST_PROXY` | server | no (default `0`) | `1` when the API runs behind the proxy of Render or Railway, so the limit on failed logins counts each visitor separately |
 
 Anything starting with `VITE_` reaches the browser, so it must never contain a secret.
 
@@ -231,14 +284,14 @@ The PDF asks for at least 10 meaningful tests.
 
 | Level | Command | Number of tests | Tools (PDF) |
 |---|---|---|---|
-| API | `cd server && npm run test:run` | 34 | Vitest 5.1.2, Supertest 7.3.2 |
-| Client | `cd client && npm test` | 33: 12 for pages, 21 for the functions in `src/utils` | Vitest 5.1.2, React Testing Library 16.3.3, mocked axios |
+| API | `cd server && npm run test:run` | 53: 34 for items, 19 for accounts | Vitest 5.1.2, Supertest 7.3.2 |
+| Client | `cd client && npm test` | 42: 21 for pages, 21 for the functions in `src/utils` | Vitest 5.1.2, React Testing Library 16.3.3, mocked axios |
 
-The API tests cover adding, editing and deleting, validation, duplicate serial numbers, search, sorting, the total, the CSV, CORS and unexpected errors.
+The API tests cover adding, editing and deleting, validation, duplicate serial numbers, search, sorting, the total, the CSV, CORS, unexpected errors, register, login, invalid tokens, and that one user cannot reach the items of another.
 
-Last API run: 28 December 2026, all 34 passed on Node.js 22.24. Last client run: the same day and version, all 33 passed, and `npm run build` succeeded. Update these numbers if the tests change.
+Last API run: 28 December 2026, all 53 passed on Node.js 22.24. Last client run: the same day and version, all 42 passed, and `npm run build` succeeded. Update these numbers if the tests change.
 
-Checked in Chromium against the real server: adding, editing, deleting, error messages, sorting, search by serial number and value range, CSV, printing, and a 375 px phone width. Not checked: Firefox, Safari and a published version.
+Checked in Chromium against the real server after login was added: register, login, wrong password, log out, separate inventories, adding, the CSV, the report page and a 375 px phone width. Checked before that and not repeated: adding, editing, deleting, error messages, sorting, search by serial number and value range, CSV, printing. Not checked: Firefox, Safari and a published version.
 
 ## 9. Publishing
 
@@ -247,11 +300,11 @@ Checked in Chromium against the real server: adding, editing, deleting, error me
 | Part | Platform | Settings |
 |---|---|---|
 | Client | Netlify (named in the PDF for the React version) | base folder `client`; build command `npm run build`; publish folder `dist`; set `VITE_API_URL` before building. `client/public/_redirects` already makes inner pages survive a reload |
-| API | Railway or Render | folder `server`; start command `npm start`; `CORS_ORIGIN` set to the Netlify address; `DATA_FILE` pointing into the persistent volume, for example `/data/items.json`. A new volume starts with an empty inventory |
+| API | Railway or Render | folder `server`; start command `npm start`; `CORS_ORIGIN` set to the Netlify address; `DATA_FILE` pointing into the persistent volume, for example `/data/items.json` (`users.json` is saved next to it); `JWT_SECRET` set to a new random key; `TRUST_PROXY=1`. A new volume starts without accounts or items |
 
-**Choose the API platform with the data file in mind.** Render's free web services lose local file changes at every redeploy, restart or spin-down, and cannot attach a persistent disk ([Render](https://render.com/docs/free)). Railway lists volumes of 0.5 GB on its Free and Trial plans ([Railway](https://docs.railway.com/volumes/reference)). With a JSON file, Railway with a volume is therefore the safer choice. Checked on 28 December 2026.
+**Choose the API platform with the data file in mind.** Render's free web services lose local file changes at every redeploy, restart or spin-down, and cannot attach a persistent disk ([Render](https://render.com/docs/free)). Railway lists volumes of 0.5 GB on its Free and Trial plans ([Railway](https://docs.railway.com/volumes/reference)). With JSON files, Railway with a volume is therefore the safer choice. Checked on 28 December 2026.
 
-After publishing, add an item, restart the API, and check that the item is still there.
+After publishing, create an account, add an item, restart the API, and check that you can still log in and see the item.
 
 ## 10. Technical decisions
 
@@ -261,12 +314,17 @@ Laboratory 9 records each decision with its context, alternatives and consequenc
 |---|---|---|---|
 | Data in a file on the server | MongoDB with Mongoose | simple to install and read, but not safe with several server instances and has no transactions | TO BE COMPLETED |
 | `app.js` separate from `server.js` (PDF) | one file, as in the labs | Supertest can test the API without opening a port | TO BE COMPLETED |
+| Token kept in `localStorage`, as in Laboratory 6 | token in a cookie that scripts cannot read | simple, and survives a refresh, but a harmful script in the page could read it; that is why it expires | TO BE COMPLETED |
+| A login lasts 2 hours | 15 minutes, as in Laboratory 6 | nobody is logged out in the middle of the presentation, but a stolen token works for longer | TO BE COMPLETED |
+| Serial number unique per user | unique for the whole application | users do not affect each other and cannot find out what others own | TO BE COMPLETED |
 | Tailwind CSS (PDF) | plain CSS, as in the labs | styles sit next to the elements, with ready-made phone and print variants, but the class lists get long | TO BE COMPLETED |
 
 ## 11. Known limitations
 
 - The JSON file works with one server instance only. Changes are queued inside one process, so two instances could overwrite each other.
-- There is no login: anyone who knows the API address can read and change the inventory.
+- Emails are not confirmed, and a forgotten password cannot be reset.
+- Logging out makes the browser forget the token, but a copied token works until it expires.
+- Items saved by the first version, without login, have no owner and are not shown.
 - The CSV always shows values in US dollars and has only the three columns from the PDF.
 - The table shows all matching items at once, without pages.
 - Amounts are shown only in US dollars.
@@ -288,21 +346,22 @@ inventory-app/
 │       ├── main.jsx, App.jsx   start of the application and its routes
 │       ├── config.js           API address, category suggestions
 │       ├── pages/              one file per page, and pages.test.jsx
-│       ├── components/         table, form, search bar, dialog, CSV button, layout
+│       ├── components/         table, forms, search bar, dialog, CSV button, layout, RequireLogin
+│       ├── context/            AuthProvider.jsx, AuthContext.js, useAuth.js: who is logged in
 │       ├── hooks/              useItems.js, useDebouncedValue.js
-│       ├── services/itemsApi.js  all requests to the API
-│       ├── utils/              filters, formatting, form rules, and utils.test.js
+│       ├── services/           itemsApi.js, authApi.js: requests to the API; session.js: saved login
+│       ├── utils/              filters, formatting, item and login form rules, and utils.test.js
 │       └── test/               test setup and the axios mock
 └── server/                     Express API
     ├── server.js               reads the configuration and starts listening
     ├── app.js                  builds the Express application
-    ├── routes/items.js         routes under /api/items
-    ├── middleware/             validate.js, errorHandler.js
-    ├── validation/itemRules.js validation rules
-    ├── services/               itemService.js, csvService.js
-    ├── data/                   itemStore.js, items.json
+    ├── routes/                 items.js, auth.js
+    ├── middleware/             requireLogin.js, validate.js, errorHandler.js
+    ├── validation/             itemRules.js, authRules.js
+    ├── services/               itemService.js, authService.js, csvService.js
+    ├── data/                   jsonStore.js, items.json (users.json appears with the first account)
     ├── utils/HttpError.js      error with an HTTP status
-    ├── __tests__/items.test.js API tests
+    ├── __tests__/              items.test.js, auth.test.js: API tests
     ├── .env.example
     └── package.json, package-lock.json, vitest.config.mjs
 ```

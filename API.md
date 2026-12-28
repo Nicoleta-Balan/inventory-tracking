@@ -2,13 +2,32 @@
 
 Base address in development: `http://localhost:3000`. All JSON bodies use `Content-Type: application/json`.
 
+## Accounts and the token
+
+Every `/api/items` route needs a logged-in user. `register` and `login` answer with a token; send it with every item request:
+
+```http
+Authorization: Bearer <token>
+```
+
+| Method and path | Body | Success | Errors |
+|---|---|---|---|
+| `POST /api/auth/register` | `{ email, password }` | `201` `{ success, message, token, user }` | `400`, `409`, `429` |
+| `POST /api/auth/login` | `{ email, password }` | `200` `{ success, token, user }` | `400`, `401`, `429` |
+
+- `email` is trimmed and saved in lower case. `password` has at least 8 characters and at most 72 bytes, because bcrypt ignores the rest.
+- `user` is `{ id, email }`. The password hash never leaves the server.
+- The token is a JWT signed with HS256. It holds only the user id and expires after `JWT_EXPIRES_IN` (default 2 hours). Logging out means that the client forgets the token.
+- After 10 failed requests to `/api/auth` in 15 minutes, the same address gets `429`.
+
 ## The item
 
 | Field | Type | Rules |
 |---|---|---|
 | `id` | string (UUID) | made by the server, ignored if the client sends it |
+| `userId` | string (UUID) | the owner, taken from the token, ignored if the client sends it |
 | `name` | string | required, 1 to 100 characters |
-| `serialNumber` | string | required, 1 to 50 characters, unique (upper and lower case count as the same) |
+| `serialNumber` | string | required, 1 to 50 characters, unique inside one user's inventory (upper and lower case count as the same) |
 | `value` | number | required, 0 to 1000000000, at most 2 decimals. A JSON number, so `"399"` is refused |
 | `category` | string | optional, at most 50 characters, saved as `"Other"` when missing or empty |
 | `purchaseDate` | string or null | optional, a real date as `YYYY-MM-DD`, not in the future, saved as `null` when missing or empty |
@@ -18,6 +37,7 @@ Texts are trimmed before they are checked and saved. Values are plain numbers; t
 ```json
 {
   "id": "5b0c1a52-6a0e-4d0c-9d0f-0a4f4f0f7a11",
+  "userId": "8e1f7c70-52a5-4a4e-9c0b-3d2b6f1f7a90",
   "name": "Xbox One",
   "serialNumber": "AXB 124AXY",
   "value": 399,
@@ -26,16 +46,18 @@ Texts are trimmed before they are checked and saved. Values are plain numbers; t
 }
 ```
 
-## Endpoints
+## Item endpoints
+
+Users see and change only their own items. Without a valid token every `/api/items` route answers `401`; the table lists the other errors.
 
 | Method and path | Body | Success | Errors |
 |---|---|---|---|
 | `GET /api/items` | none | `200` `{ success, items, count, totalValue }` | `400` |
 | `GET /api/items/export.csv` | none | `200` CSV file | `400` |
-| `GET /api/items/:id` | none | `200` `{ success, item }` | `400`, `404` |
+| `GET /api/items/:id` | none | `200` `{ success, item }` | `400`, `403`, `404` |
 | `POST /api/items` | item | `201` `{ success, message, item }` | `400`, `409`, `413` |
-| `PUT /api/items/:id` | whole item | `200` `{ success, message, item }` | `400`, `404`, `409`, `413` |
-| `DELETE /api/items/:id` | none | `200` `{ success, message, item }` (the deleted item) | `400`, `404` |
+| `PUT /api/items/:id` | whole item | `200` `{ success, message, item }` | `400`, `403`, `404`, `409`, `413` |
+| `DELETE /api/items/:id` | none | `200` `{ success, message, item }` (the deleted item) | `400`, `403`, `404` |
 | `GET /api/health` | none | `200` `{ success, status: "ok" }` | |
 
 `PUT` replaces the item: send every field, because a missing `category` or `purchaseDate` goes back to its default.
@@ -77,14 +99,17 @@ The file starts with a UTF-8 byte order mark so Excel shows diacritics correctly
 }
 ```
 
-`message` is always present. `errors` maps a field or query parameter to its message, and is present for invalid fields and for a duplicate serial number.
+`message` is always present. `errors` maps a field or query parameter to its message, and is present for invalid fields, a duplicate serial number and an email that is already used.
 
 | Code | When |
 |---|---|
 | `400` | invalid field, query parameter, id or malformed JSON |
+| `401` | no token, a token that is not valid or has expired, or a wrong email or password |
+| `403` | the item belongs to another account |
 | `404` | no item with this id, or unknown route |
-| `409` | another item already has this serial number |
+| `409` | another of your items already has this serial number, or the email already has an account |
 | `413` | body larger than 100 KB |
+| `429` | too many failed login or register attempts |
 | `500` | unexpected server error |
 
 ## CORS
