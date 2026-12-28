@@ -2,15 +2,15 @@
 
 Project 6, "Development of web systems". A web application that tracks personal inventory: each user has an account and a separate inventory, each item has a name, a serial number and an estimated value, and the inventory can be printed as an HTML report or exported as CSV.
 
-> **Draft, 28 December 2026.** Server and client are described from their code. What is still marked **TO BE COMPLETED** depends on the team: names, addresses, the presentation, the team's reasons and who did what. **(PDF)** marks what the project requirements ask for.
+> **Draft, 28 December 2026.** Server and client are described from their code. What is still marked **TO BE COMPLETED** depends on the team: addresses, the team's reasons and who did what. **(PDF)** marks what the project requirements ask for.
 
 | | |
 |---|---|
 | Application | TO BE COMPLETED: Netlify address |
 | API | TO BE COMPLETED: Railway or Render address |
 | Repository | TO BE COMPLETED: GitHub address |
-| Presentation or video | TO BE COMPLETED |
-| Team | Nicoleta (surname: ________), ____________________ |
+| Presentation | Live, in class, on 12 January 2027 |
+| Team | Nicoleta Balan, Nicolae Irimia |
 | Group | ____ |
 
 Contents: [1. Requirements](#1-requirements) · [2. Architecture](#2-architecture) · [3. Data model](#3-data-model) · [4. REST API](#4-rest-api) · [5. Pages](#5-pages) · [6. Installation](#6-installation) · [7. Environment variables](#7-environment-variables) · [8. Tests](#8-tests) · [9. Publishing](#9-publishing) · [10. Technical decisions](#10-technical-decisions) · [11. Known limitations](#11-known-limitations) · [12. Project structure](#12-project-structure) · [13. Who did what](#13-who-did-what)
@@ -370,5 +370,5 @@ inventory-app/
 
 | Student | Work |
 |---|---|
-| Nicoleta | TO BE COMPLETED |
-| ____________________ | TO BE COMPLETED |
+| Nicoleta Balan | TO BE COMPLETED |
+| Nicolae Irimia | TO BE COMPLETED |
