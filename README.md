@@ -293,7 +293,7 @@ The API tests cover adding, editing and deleting, validation, the serial number 
 
 Last API run: 28 December 2026, all 61 passed on Node.js 22.24. Last client run: the same day and version, all 53 passed, and `npm run build` succeeded. Update these numbers if the tests change.
 
-Checked in Chromium against the real server after login was added: register, login, wrong password, log out, separate inventories, adding, the CSV, the report page and a 375 px phone width. Checked before that and not repeated: adding, editing, deleting, error messages, sorting, search by serial number and value range, CSV, printing. Checked on the published version on 28 December 2026: the login page loads, inner addresses open directly, the API refuses requests without a login (401), and only the Netlify address is allowed by CORS. Checked in Chromium against the real server after the new design: adding items, serial number errors, editing an item with an old serial number, search, the CSV, printing, and widths of 320, 375 and 768 px. Not checked: Firefox and Safari.
+Checked by hand in Chromium against the real server: register, login, wrong password, log out, separate inventories, adding, editing, deleting, error messages, duplicate and incorrect serial numbers, sorting, search by name, serial number and value range, the CSV, printing, and widths of 320, 375 and 768 px. Checked on the published API: it refuses requests without a login (401), and only the Netlify address is allowed by CORS. Not checked: Firefox and Safari.
 
 ## 9. Publishing
 
