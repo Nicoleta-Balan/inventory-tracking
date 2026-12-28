@@ -3,7 +3,7 @@
  * They know nothing about Express.
  */
 const MAX_NAME = 100;
-const MAX_SERIAL = 50;
+const MAX_OLD_SERIAL = 50; // items saved before the rule may have up to 50 characters
 const MAX_CATEGORY = 50;
 const MAX_SEARCH = 100;
 const MAX_VALUE = 1_000_000_000;
@@ -13,6 +13,18 @@ const SORT_FIELDS = ['name', 'serialNumber', 'value'];
 const SORT_ORDERS = ['asc', 'desc'];
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * The team's rule for serial numbers: 5 to 20 characters, only capital letters and digits,
+ * in groups separated by one space or one dash. For example AXB 124AXY, S40AZBDE4 or LAP-004217.
+ */
+const MIN_SERIAL = 5;
+const MAX_SERIAL = 20;
+const SERIAL_PATTERN = /^[A-Z0-9]+([ -][A-Z0-9]+)*$/;
+const SERIAL_MESSAGE = 'Serial number must have 5 to 20 characters: letters and digits, with single spaces or dashes between them, for example AXB 124AXY.';
+
+const isValidSerial = (text) =>
+  text.length >= MIN_SERIAL && text.length <= MAX_SERIAL && SERIAL_PATTERN.test(text);
 
 const isValidId = (id) => UUID_PATTERN.test(id);
 
@@ -60,7 +72,11 @@ function dateError(date) {
   return null;
 }
 
-/** Checks the body of POST and PUT. Unknown fields, including `id`, are ignored. */
+/**
+ * Checks the body of POST and PUT. Unknown fields, including `id`, are ignored.
+ * The form of the serial number is checked in itemService.js, because an item saved before the rule
+ * existed may keep its old number, and only the service knows what was saved.
+ */
 function checkItem(body) {
   const input = body ?? {};
   const name = cleanText(input.name);
@@ -70,7 +86,7 @@ function checkItem(body) {
 
   const messages = {
     name: textError('Name', name, { max: MAX_NAME, required: true }),
-    serialNumber: textError('Serial number', serialNumber, { max: MAX_SERIAL, required: true }),
+    serialNumber: textError('Serial number', serialNumber, { max: MAX_OLD_SERIAL, required: true }),
     value: valueError(input.value),
     category: textError('Category', category, { max: MAX_CATEGORY, required: false }),
     purchaseDate: dateError(purchaseDate),
@@ -128,4 +144,4 @@ function checkListQuery(query) {
   return { errors, options };
 }
 
-module.exports = { checkItem, checkListQuery, isValidId };
+module.exports = { checkItem, checkListQuery, isValidId, isValidSerial, SERIAL_MESSAGE };

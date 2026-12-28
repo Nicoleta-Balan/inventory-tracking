@@ -13,7 +13,7 @@ const { createApp } = require('../app.js');
 const SECRET = 'a-secret-used-only-by-these-tests';
 const ANA = { email: 'ana@example.com', password: 'correct horse' };
 const DAN = { email: 'dan@example.com', password: 'battery staple' };
-const XBOX = { name: 'Xbox One', serialNumber: 'AXB124AXY', value: 399 };
+const XBOX = { name: 'Xbox One', serialNumber: 'XBX-000124', value: 399 };
 
 let folder;
 let app;

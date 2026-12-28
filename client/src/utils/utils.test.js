@@ -25,11 +25,24 @@ describe('money', () => {
 });
 
 describe('item form rules', () => {
-  const validForm = { name: 'Xbox One', serialNumber: 'AXB 124AXY', value: '399', category: '', purchaseDate: '' };
+  const validForm = { name: 'Xbox One', serialNumber: 'XBX-000124', value: '399', category: '', purchaseDate: '' };
 
   it('requires name, serial number and value, but not category and date', () => {
     expect(Object.keys(validateItemForm(EMPTY_FORM))).toEqual(['name', 'serialNumber', 'value']);
     expect(validateItemForm(validForm)).toEqual({});
+  });
+
+  it.each(['X124', 'AXB/124', 'AXB  124', 'AXB -124', '-AXB124', 'A'.repeat(21)])('refuses the serial number "%s"', (serialNumber) => {
+    expect(validateItemForm({ ...validForm, serialNumber })).toHaveProperty('serialNumber');
+  });
+
+  it.each(['AXB 124AXY', 'S40AZBDE4', 'LAP-004217'])('accepts the serial number "%s"', (serialNumber) => {
+    expect(validateItemForm({ ...validForm, serialNumber })).toEqual({});
+  });
+
+  it('accepts small letters, and an older number that the item already has', () => {
+    expect(validateItemForm({ ...validForm, serialNumber: 'xbx-000124' })).toEqual({});
+    expect(validateItemForm({ ...validForm, serialNumber: 'A/1' }, 'A/1')).toEqual({});
   });
 
   it('refuses a purchase date in the future', () => {

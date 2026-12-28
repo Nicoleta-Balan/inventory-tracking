@@ -17,13 +17,13 @@ const UNKNOWN_ID = '00000000-0000-4000-8000-000000000000';
 const PASSWORD = 'correct horse';
 const XBOX = {
   name: 'Xbox One',
-  serialNumber: 'AXB124AXY',
+  serialNumber: 'XBX-000124',
   value: 399,
   category: 'Electronics',
   purchaseDate: '2024-11-29',
 };
-const TV = { ...XBOX, name: 'Samsung TV', serialNumber: 'S40AZBDE4', value: 599.99 };
-const LAMP = { name: 'desk lamp', serialNumber: 'LMP-9', value: 25.5 };
+const TV = { ...XBOX, name: 'Samsung TV', serialNumber: 'STV-000040', value: 599.99 };
+const LAMP = { name: 'desk lamp', serialNumber: 'LMP-000009', value: 25.5 };
 
 let folder;
 let dataFile;
@@ -71,9 +71,9 @@ describe('adding items', () => {
     expect(savedItems()).toEqual([res.body.item]);
   });
 
-  it('trims texts and fills in the optional fields', async () => {
-    const item = await add({ name: '  Lamp ', serialNumber: ' L1 ', value: 0 });
-    expect(item).toMatchObject({ name: 'Lamp', serialNumber: 'L1', category: 'Other', purchaseDate: null });
+  it('trims texts, writes the serial number in capitals and fills in the optional fields', async () => {
+    const item = await add({ name: '  Lamp ', serialNumber: ' lmp-000001 ', value: 0 });
+    expect(item).toMatchObject({ name: 'Lamp', serialNumber: 'LMP-000001', category: 'Other', purchaseDate: null });
   });
 
   it('reports every missing required field', async () => {
@@ -87,6 +87,9 @@ describe('adding items', () => {
     ['a negative value', { value: -1 }, 'value', /negative/],
     ['too many decimals', { value: 1.999 }, 'value', /2 decimals/],
     ['a name that is too long', { name: 'x'.repeat(101) }, 'name', /at most 100/],
+    ['a serial number with another sign', { serialNumber: 'AXB/124' }, 'serialNumber', /letters and digits/],
+    ['a serial number that is too short', { serialNumber: 'X124' }, 'serialNumber', /5 to 20 characters/],
+    ['a serial number with two spaces together', { serialNumber: 'AXB  124' }, 'serialNumber', /single spaces/],
     ['a date that does not exist', { purchaseDate: '2024-02-30' }, 'purchaseDate', /real date/],
     ['a date in the future', { purchaseDate: '2999-01-01' }, 'purchaseDate', /future/],
   ])('refuses %s', async (_case, change, field, message) => {
@@ -95,11 +98,15 @@ describe('adding items', () => {
     expect(res.body.errors[field]).toMatch(message);
   });
 
+  it.each(['AXB 124AXY', 'S40AZBDE4', 'LAP-004217'])('accepts the serial number %s', async (serialNumber) => {
+    expect(await add({ ...XBOX, serialNumber })).toMatchObject({ serialNumber });
+  });
+
   it('returns 409 for a duplicate serial number, also in lower case', async () => {
     await add(XBOX);
     const res = await api
       .post('/api/items')
-      .send({ ...TV, serialNumber: 'axb124axy' })
+      .send({ ...TV, serialNumber: 'xbx-000124' })
       .expect(409);
     expect(res.body.errors.serialNumber).toMatch(/already has the serial number/);
     expect(savedItems()).toHaveLength(1);
@@ -158,14 +165,38 @@ describe('reading, editing and deleting one item', () => {
   });
 });
 
+describe('items saved before the serial number rule', () => {
+  const OLD_SERIAL = 'axb/124';
+
+  /** Puts an old serial number straight into the file, as an earlier version of the app would have. */
+  const addOldItem = async () => {
+    const item = { ...(await add(XBOX)), serialNumber: OLD_SERIAL };
+    writeFileSync(dataFile, JSON.stringify([item]));
+    return item;
+  };
+
+  it('can be edited and keep the old number exactly as it was', async () => {
+    const item = await addOldItem();
+    const res = await api.put(`/api/items/${item.id}`).send({ ...item, value: 250 }).expect(200);
+    expect(res.body.item).toMatchObject({ serialNumber: OLD_SERIAL, value: 250 });
+  });
+
+  it('must follow the rule as soon as the number is changed', async () => {
+    const item = await addOldItem();
+    const send = (serialNumber) => api.put(`/api/items/${item.id}`).send({ ...item, serialNumber });
+    expect((await send('AXB/999').expect(400)).body.errors.serialNumber).toMatch(/letters and digits/);
+    expect((await send('axb-000999').expect(200)).body.item.serialNumber).toBe('AXB-000999');
+  });
+});
+
 describe('list, search and sorting', () => {
   it('returns an empty list when there is no data file yet', async () => {
     await api.get('/api/items').expect(200, { success: true, items: [], count: 0, totalValue: 0 });
   });
 
   it('returns the count and an exact total', async () => {
-    await add({ ...LAMP, serialNumber: 'A', value: 0.1 });
-    await add({ ...LAMP, serialNumber: 'B', value: 0.2 });
+    await add({ ...LAMP, serialNumber: 'AAA-000001', value: 0.1 });
+    await add({ ...LAMP, serialNumber: 'AAA-000002', value: 0.2 });
     const res = await api.get('/api/items').expect(200);
     expect(res.body).toMatchObject({ count: 2, totalValue: 0.3 });
   });
@@ -185,7 +216,7 @@ describe('list, search and sorting', () => {
 
   it.each([
     ['sort=name', ['desk lamp', 'Samsung TV', 'Xbox One']],
-    ['sort=serialNumber', ['Xbox One', 'desk lamp', 'Samsung TV']],
+    ['sort=serialNumber', ['desk lamp', 'Samsung TV', 'Xbox One']],
     ['sort=value&order=desc', ['Samsung TV', 'Xbox One', 'desk lamp']],
   ])('sorts with %s', async (query, expected) => {
     for (const item of [XBOX, TV, LAMP]) await add(item);
@@ -212,15 +243,15 @@ describe('CSV export', () => {
     expect(res.headers['content-type']).toMatch(/^text\/csv/);
     expect(res.headers['content-disposition']).toBe('attachment; filename=inventory.csv');
     expect(res.text.replace('\uFEFF', '')).toBe(
-      'Name,Serial Number,Value\r\nXbox One,AXB124AXY,$399.00\r\nSamsung TV,S40AZBDE4,$599.99\r\n'
+      'Name,Serial Number,Value\r\nXbox One,XBX-000124,$399.00\r\nSamsung TV,STV-000040,$599.99\r\n'
     );
   });
 
   it('escapes commas and quotes, blocks formulas and applies the filters', async () => {
     await add(XBOX);
-    await add({ name: 'TV, 40" screen', serialNumber: '=1+1', value: 1234.5 });
+    await add({ name: '=1+1, "test"', serialNumber: 'TST-000001', value: 1234.5 });
     const res = await api.get('/api/items/export.csv?minValue=1000');
-    expect(res.text).toContain('\r\n"TV, 40"" screen",\'=1+1,"$1,234.50"\r\n');
+    expect(res.text).toContain('\r\n"\'=1+1, ""test""",TST-000001,"$1,234.50"\r\n');
     expect(res.text).not.toContain('Xbox');
   });
 });

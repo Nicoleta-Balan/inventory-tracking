@@ -5,6 +5,7 @@
  */
 const { randomUUID } = require('node:crypto');
 const { HttpError } = require('../utils/HttpError');
+const { isValidSerial, SERIAL_MESSAGE } = require('../validation/itemRules');
 
 const normalize = (text) => text.toLowerCase();
 
@@ -35,6 +36,19 @@ function sortItems(items, { sort, order }) {
 function sumValues(items) {
   const cents = items.reduce((sum, item) => sum + Math.round(item.value * 100), 0);
   return cents / 100;
+}
+
+/**
+ * Returns the serial number in capital letters, or throws 400 if it does not follow the rule.
+ * `savedSerial` is the number the item already has: it may stay, even if it is older than the rule.
+ */
+function standardSerial(serialNumber, savedSerial) {
+  if (serialNumber === savedSerial) return serialNumber;
+  const capitals = serialNumber.toUpperCase();
+  if (!isValidSerial(capitals)) {
+    throw new HttpError(400, 'Please correct the highlighted fields.', { serialNumber: SERIAL_MESSAGE });
+  }
+  return capitals;
 }
 
 /** Throws 409 if another item in the same inventory has this serial number. `ownId` is the item being edited. */
@@ -76,8 +90,9 @@ function createItemService(store) {
     // cannot both pass the serial number check.
     create(userId, data) {
       return store.change((items) => {
-        assertUniqueSerial(items, userId, data.serialNumber);
-        const item = { id: randomUUID(), userId, ...data };
+        const serialNumber = standardSerial(data.serialNumber);
+        assertUniqueSerial(items, userId, serialNumber);
+        const item = { id: randomUUID(), userId, ...data, serialNumber };
         items.push(item);
         return item;
       });
@@ -86,8 +101,9 @@ function createItemService(store) {
     update(userId, id, data) {
       return store.change((items) => {
         const index = findIndexOrFail(items, userId, id);
-        assertUniqueSerial(items, userId, data.serialNumber, id);
-        items[index] = { id, userId, ...data };
+        const serialNumber = standardSerial(data.serialNumber, items[index].serialNumber);
+        assertUniqueSerial(items, userId, serialNumber, id);
+        items[index] = { id, userId, ...data, serialNumber };
         return items[index];
       });
     },

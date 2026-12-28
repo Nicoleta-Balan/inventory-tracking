@@ -7,6 +7,13 @@ import { parseMoney } from './format';
  */
 export const MAX_VALUE = 1_000_000_000;
 
+/**
+ * The team's rule: 5 to 20 characters, letters and digits in groups separated by one space or one dash.
+ * Small letters are fine here (the i at the end), because the server makes them capitals.
+ */
+const SERIAL_PATTERN = /^[A-Z0-9]+([ -][A-Z0-9]+)*$/i;
+const isValidSerial = (text) => text.length >= 5 && text.length <= 20 && SERIAL_PATTERN.test(text);
+
 export const EMPTY_FORM = { name: '', serialNumber: '', value: '', category: '', purchaseDate: '' };
 
 /** Today as YYYY-MM-DD, in the user's own time zone */
@@ -35,8 +42,11 @@ export const formToItem = (form) => ({
   purchaseDate: form.purchaseDate || null,
 });
 
-/** Returns { field: message } for every field with a mistake; {} means the form is valid. */
-export const validateItemForm = (form) => {
+/**
+ * Returns { field: message } for every field with a mistake; {} means the form is valid.
+ * `savedSerial` is the number an existing item already has. It may stay, even if it is older than the rule.
+ */
+export const validateItemForm = (form, savedSerial = '') => {
   const errors = {};
 
   const checkText = (field, label, maxLength, required) => {
@@ -46,7 +56,11 @@ export const validateItemForm = (form) => {
   };
 
   checkText('name', 'name', 100, true);
-  checkText('serialNumber', 'serial number', 50, true);
+  const serialNumber = form.serialNumber.trim();
+  if (serialNumber === '') errors.serialNumber = 'Enter the serial number.';
+  else if (serialNumber !== savedSerial && !isValidSerial(serialNumber)) {
+    errors.serialNumber = 'Use 5 to 20 letters and digits, with single spaces or dashes between them, for example AXB 124AXY.';
+  }
   checkText('category', 'category', 50, false);
 
   const value = parseMoney(form.value);
