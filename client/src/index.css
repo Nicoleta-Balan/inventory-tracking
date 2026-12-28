@@ -1,0 +1,28 @@
+@import 'tailwindcss';
+
+/* Styles that repeat on many elements. Everything else is written with Tailwind classes in the JSX. */
+@layer components {
+  .btn {
+    @apply inline-flex cursor-pointer items-center justify-center rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-60;
+  }
+  .btn-primary {
+    @apply border-teal-800 bg-teal-800 text-white hover:bg-teal-900;
+  }
+  .btn-danger {
+    @apply border-red-700 bg-red-700 text-white hover:bg-red-800;
+  }
+  .input {
+    @apply w-full rounded-md border border-slate-400 bg-white px-3 py-2 text-slate-900 placeholder:text-slate-500 aria-invalid:border-red-700;
+  }
+}
+
+@layer base {
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-teal-700;
+  }
+}
+
+/* Paper size and margins for the printed report */
+@page {
+  margin: 18mm;
+}
