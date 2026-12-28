@@ -1,5 +1,8 @@
+import { useState } from 'react';
+import { Printer } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import Alert from '../components/Alert';
+import ExportCsvButton from '../components/ExportCsvButton';
 import { useItems } from '../hooks/useItems';
 import { hasSearch, readFilters } from '../utils/filters';
 import { formatMoney } from '../utils/format';
@@ -22,6 +25,8 @@ const describeFilters = (filters) => {
  */
 const ReportPage = () => {
   const [searchParams] = useSearchParams();
+  const [exportError, setExportError] = useState(null);
+  const filters = readFilters(searchParams);
   const queryString = searchParams.toString();
   const { data, loading, error, reload } = useItems(queryString);
 
@@ -42,15 +47,20 @@ const ReportPage = () => {
         <Link to={{ pathname: '/', search: queryString }} className="btn">
           Back to the items
         </Link>
-        <button type="button" className="btn btn-primary" onClick={() => window.print()}>
-          Print report
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <ExportCsvButton filters={filters} disabled={data.items.length === 0} onError={setExportError} />
+          <button type="button" className="btn btn-primary" onClick={() => window.print()}>
+            <Printer className="size-4" />
+            Print report
+          </button>
+        </div>
       </div>
+      {exportError && <Alert message={exportError} />}
 
-      <article className="mx-auto max-w-3xl rounded-lg border border-slate-200 bg-white p-4 sm:p-8 print:max-w-none print:border-0 print:p-0">
+      <article className="card mx-auto max-w-3xl p-4 sm:p-8 print:max-w-none print:border-0 print:p-0 print:shadow-none">
         <h1 className="text-2xl font-semibold">Inventory report</h1>
         <p className="mt-1 text-sm text-slate-700">{dateFormatter.format(new Date())}</p>
-        <p className="mb-6 text-sm text-slate-700">{describeFilters(readFilters(searchParams))}</p>
+        <p className="mb-6 text-sm text-slate-700">{describeFilters(filters)}</p>
 
         {data.items.length === 0 ? (
           <p>There are no items to report.</p>

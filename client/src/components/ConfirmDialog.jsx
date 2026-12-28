@@ -19,7 +19,7 @@ const ConfirmDialog = ({ open, title, message, confirmLabel, busy = false, error
       ref={dialogRef}
       aria-labelledby="confirm-title"
       aria-describedby="confirm-message"
-      className="m-auto w-[min(28rem,calc(100%-2rem))] rounded-lg p-6 shadow-xl backdrop:bg-slate-900/60"
+      className="m-auto w-[min(28rem,calc(100%-2rem))] rounded-xl p-6 shadow-xl backdrop:bg-slate-900/60"
       onCancel={(event) => {
         event.preventDefault(); // Escape: the parent decides, so it cannot close during a request
         if (!busy) onCancel();

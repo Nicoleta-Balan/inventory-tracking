@@ -1,9 +1,13 @@
 @import 'tailwindcss';
 
+@theme {
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+}
+
 /* Styles that repeat on many elements. Everything else is written with Tailwind classes in the JSX. */
 @layer components {
   .btn {
-    @apply inline-flex cursor-pointer items-center justify-center rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-60;
+    @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-800 shadow-xs hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-60;
   }
   .btn-primary {
     @apply border-teal-800 bg-teal-800 text-white hover:bg-teal-900;
@@ -11,8 +15,17 @@
   .btn-danger {
     @apply border-red-700 bg-red-700 text-white hover:bg-red-800;
   }
+  .link {
+    @apply font-medium text-teal-800 underline underline-offset-2 hover:text-teal-950;
+  }
+  .card {
+    @apply rounded-xl border border-slate-200 bg-white shadow-xs;
+  }
+  .empty-state {
+    @apply rounded-xl border border-dashed border-slate-400 px-4 py-14 text-center text-slate-700;
+  }
   .input {
-    @apply w-full rounded-md border border-slate-400 bg-white px-3 py-2 text-slate-900 placeholder:text-slate-500 aria-invalid:border-red-700;
+    @apply w-full rounded-lg border border-slate-400 bg-white px-3 py-2 text-slate-900 placeholder:text-slate-500 aria-invalid:border-red-700;
   }
 }
 

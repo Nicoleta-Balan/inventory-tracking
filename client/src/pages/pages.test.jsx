@@ -8,8 +8,8 @@ import { client, httpError, interceptors } from '../test/mockAxios';
 
 vi.mock('axios', async () => (await import('../test/mockAxios')).axiosModule);
 
-const XBOX = { id: 'a1', name: 'Xbox One', serialNumber: 'AXB124AXY', value: 399, category: 'Electronics', purchaseDate: '2024-11-29' };
-const TV = { id: 'b2', name: 'Samsung TV', serialNumber: 'S40AZBDE4', value: 599.99, category: 'Electronics', purchaseDate: null };
+const XBOX = { id: 'a1', name: 'Xbox One', serialNumber: 'XBX-000124', value: 399, category: 'Electronics', purchaseDate: '2024-11-29' };
+const TV = { id: 'b2', name: 'Samsung TV', serialNumber: 'STV-000040', value: 599.99, category: 'Electronics', purchaseDate: null };
 
 const SESSION = { token: 'token-from-server', user: { id: 'u1', email: 'ana@example.com' } };
 
@@ -36,7 +36,7 @@ describe('inventory page', () => {
     openPage('/');
     expect(await screen.findByRole('rowheader', { name: /Xbox One/ })).toBeInTheDocument();
     expect(screen.getByText('$599.99')).toBeInTheDocument();
-    expect(screen.getByText('$998.99')).toBeInTheDocument();
+    expect(screen.getAllByText('$998.99')).toHaveLength(2); // in the summary and under the table
   });
 
   it('asks the server for the new order when a column header is clicked', async () => {
@@ -106,7 +106,7 @@ describe('inventory page', () => {
 describe('item form', () => {
   const fillForm = async (user) => {
     await user.type(screen.getByLabelText('Name'), 'Xbox One');
-    await user.type(screen.getByLabelText('Serial number'), 'AXB124AXY');
+    await user.type(screen.getByLabelText('Serial number'), 'XBX-000124');
     await user.type(screen.getByLabelText('Estimated value ($)'), '399');
   };
 
@@ -121,6 +121,17 @@ describe('item form', () => {
     expect(client.post).not.toHaveBeenCalled();
   });
 
+  it('explains the serial number rule when the number has another form', async () => {
+    const user = openPage('/items/new');
+    await fillForm(user);
+    await user.clear(screen.getByLabelText('Serial number'));
+    await user.type(screen.getByLabelText('Serial number'), 'AXB/124');
+    await user.click(screen.getByRole('button', { name: 'Add item' }));
+
+    expect(screen.getByLabelText('Serial number')).toHaveAccessibleDescription(/5 to 20 letters and digits/);
+    expect(client.post).not.toHaveBeenCalled();
+  });
+
   it('adds an item with a numeric value and returns to the table', async () => {
     client.post.mockResolvedValue({ data: { success: true, item: XBOX } });
     const user = openPage('/items/new');
@@ -129,7 +140,7 @@ describe('item form', () => {
 
     expect(client.post).toHaveBeenCalledWith('', {
       name: 'Xbox One',
-      serialNumber: 'AXB124AXY',
+      serialNumber: 'XBX-000124',
       value: 399,
       category: '',
       purchaseDate: null,
@@ -162,7 +173,7 @@ describe('item form', () => {
     await user.type(value, '350');
     await user.click(screen.getByRole('button', { name: 'Save changes' }));
 
-    expect(client.put).toHaveBeenCalledWith('/a1', expect.objectContaining({ value: 350, serialNumber: 'AXB124AXY' }));
+    expect(client.put).toHaveBeenCalledWith('/a1', expect.objectContaining({ value: 350, serialNumber: 'XBX-000124' }));
   });
 });
 

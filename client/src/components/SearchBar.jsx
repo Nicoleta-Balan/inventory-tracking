@@ -12,7 +12,7 @@ const SearchBar = ({ filters, rangeError, onChange, onClear, canClear }) => {
   };
 
   return (
-    <form role="search" className="mb-4" onSubmit={(event) => event.preventDefault()}>
+    <form role="search" className="card mb-4 p-4" onSubmit={(event) => event.preventDefault()}>
       <div className="grid grid-cols-2 items-end gap-3 md:grid-cols-[1fr_9rem_9rem_auto]">
         <label className="col-span-2 text-sm font-medium md:col-span-1">
           Name or serial number
@@ -34,7 +34,7 @@ const SearchBar = ({ filters, rangeError, onChange, onClear, canClear }) => {
           Maximum value ($)
           <input name="maxValue" value={filters.maxValue} placeholder="500" {...rangeProps} />
         </label>
-        <button type="button" className="btn col-span-2 md:col-span-1" onClick={onClear} disabled={!canClear}>
+        <button type="button" className="btn col-span-2 max-md:disabled:hidden md:col-span-1" onClick={onClear} disabled={!canClear}>
           Clear search
         </button>
       </div>

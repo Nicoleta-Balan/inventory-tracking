@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Download } from 'lucide-react';
 import { getErrorMessage, getItemsCsv } from '../services/itemsApi';
 import { toApiParams } from '../utils/filters';
 
@@ -30,6 +31,7 @@ const ExportCsvButton = ({ filters, disabled, onError }) => {
 
   return (
     <button type="button" className="btn" onClick={handleClick} disabled={disabled || busy}>
+      <Download className="size-4" />
       {busy ? 'Exporting...' : 'Export CSV'}
     </button>
   );

@@ -7,7 +7,7 @@ const STYLES = {
 const Alert = ({ type = 'error', message, children }) => (
   <div
     role={type === 'error' ? 'alert' : 'status'}
-    className={`mb-4 flex flex-wrap items-center justify-between gap-3 rounded-md border px-4 py-3 text-sm print:hidden ${STYLES[type]}`}
+    className={`mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border px-4 py-3 text-sm print:hidden ${STYLES[type]}`}
   >
     <span>{message}</span>
     {children}

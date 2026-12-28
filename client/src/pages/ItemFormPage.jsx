@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import Alert from '../components/Alert';
 import ItemForm from '../components/ItemForm';
+import PageHeader from '../components/PageHeader';
 import { createItem, getErrorMessage, getItem, updateItem } from '../services/itemsApi';
 import { itemToForm } from '../utils/itemForm';
 
@@ -15,7 +16,7 @@ const AddItem = () => {
 
   return (
     <>
-      <h1 className="mb-5 text-2xl font-semibold">Add item</h1>
+      <PageHeader title="Add item" />
       <ItemForm submitLabel="Add item" onSave={handleSave} />
     </>
   );
@@ -44,7 +45,7 @@ const EditItem = ({ id }) => {
 
   return (
     <>
-      <h1 className="mb-5 text-2xl font-semibold">Edit item</h1>
+      <PageHeader title="Edit item" />
       {error && (
         <Alert message={error}>
           <Link to="/" className="btn">

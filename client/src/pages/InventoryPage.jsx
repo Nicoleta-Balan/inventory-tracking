@@ -1,10 +1,13 @@
 import { useEffect, useState } from 'react';
+import { FileText, Plus } from 'lucide-react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import Alert from '../components/Alert';
 import ConfirmDialog from '../components/ConfirmDialog';
 import ExportCsvButton from '../components/ExportCsvButton';
 import ItemTable from '../components/ItemTable';
+import PageHeader from '../components/PageHeader';
 import SearchBar from '../components/SearchBar';
+import Summary from '../components/Summary';
 import { useDebouncedValue } from '../hooks/useDebouncedValue';
 import { useItems } from '../hooks/useItems';
 import { deleteItem, getErrorMessage } from '../services/itemsApi';
@@ -76,8 +79,8 @@ const InventoryPage = () => {
     if (!data) return <p role="status">Loading items...</p>;
     if (data.items.length === 0) {
       return (
-        <div className="rounded-lg border border-dashed border-slate-400 px-4 py-12 text-center">
-          <p className="mb-4 text-slate-700">
+        <div className="empty-state">
+          <p className="mb-4">
             {searching ? 'No items match this search.' : 'The inventory is empty.'}
           </p>
           {searching ? (
@@ -95,6 +98,7 @@ const InventoryPage = () => {
     return (
       // While new results load, the old table stays visible but faded, so the page does not jump
       <div aria-busy={loading} className={loading ? 'opacity-60' : ''}>
+        <Summary items={data.items} totalValue={data.totalValue} />
         <ItemTable
           items={data.items}
           totalValue={data.totalValue}
@@ -110,18 +114,17 @@ const InventoryPage = () => {
 
   return (
     <>
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold">Items</h1>
-        <div className="flex flex-wrap gap-2">
-          <ExportCsvButton filters={filters} disabled={nothingToShow} onError={setExportError} />
-          <Link to={{ pathname: '/report', search: queryString }} className="btn">
-            Printable report
-          </Link>
-          <Link to="/items/new" className="btn btn-primary">
-            Add item
-          </Link>
-        </div>
-      </div>
+      <PageHeader title="Items" description="Everything you own, in one place.">
+        <ExportCsvButton filters={filters} disabled={nothingToShow} onError={setExportError} />
+        <Link to={{ pathname: '/report', search: queryString }} className="btn">
+          <FileText className="size-4" />
+          Printable report
+        </Link>
+        <Link to="/items/new" className="btn btn-primary">
+          <Plus className="size-4" />
+          Add item
+        </Link>
+      </PageHeader>
 
       {notice && <Alert type="success" message={notice} />}
       {exportError && <Alert message={exportError} />}

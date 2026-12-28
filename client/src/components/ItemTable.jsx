@@ -1,3 +1,4 @@
+import { Pencil, Trash2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { SORT_COLUMNS } from '../utils/filters';
 import { formatDate, formatMoney } from '../utils/format';
@@ -17,7 +18,7 @@ const SortHeader = ({ column, filters, onSort, alignRight = false }) => {
       <button
         type="button"
         onClick={() => onSort(column)}
-        className={`inline-flex cursor-pointer items-center gap-1 py-1 font-semibold hover:underline ${alignRight ? 'flex-row-reverse' : ''}`}
+        className={`inline-flex cursor-pointer items-center gap-1 py-1 text-left font-semibold hover:underline ${alignRight ? 'flex-row-reverse' : ''}`}
       >
         {SORT_COLUMNS[column]}
         <span aria-hidden="true" className={`text-xs ${active ? '' : 'invisible'}`}>
@@ -33,10 +34,10 @@ const SortHeader = ({ column, filters, onSort, alignRight = false }) => {
  * small two-column grid: name and value on the first line, serial number and buttons on the second.
  */
 const ItemTable = ({ items, totalValue, filters, onSort, onDelete }) => (
-  <div className="rounded-lg border border-slate-200 bg-white">
+  <div className="card overflow-hidden">
     <table className="block w-full text-sm md:table">
       <caption className="sr-only">Inventory items</caption>
-      <thead className="block border-b border-slate-300 bg-slate-100 md:table-header-group">
+      <thead className="block border-b border-slate-200 bg-slate-50 text-slate-700 md:table-header-group">
         <tr className="flex justify-between md:table-row">
           <SortHeader column="name" filters={filters} onSort={onSort} />
           <SortHeader column="serialNumber" filters={filters} onSort={onSort} />
@@ -67,30 +68,32 @@ const ItemTable = ({ items, totalValue, filters, onSort, onDelete }) => (
             </th>
             {/* order-1 puts the serial number after the value on phones */}
             <td className="order-1 font-mono [overflow-wrap:anywhere] md:px-3 md:py-3">{item.serialNumber}</td>
-            <td className="hidden px-3 py-3 [overflow-wrap:anywhere] md:table-cell">{item.category}</td>
+            <td className="hidden min-w-28 px-3 py-3 [overflow-wrap:anywhere] md:table-cell">{item.category}</td>
             <td className="hidden px-3 py-3 whitespace-nowrap md:table-cell">{formatDate(item.purchaseDate)}</td>
             <td className="text-right whitespace-nowrap tabular-nums md:px-3 md:py-3">{formatMoney(item.value)}</td>
             <td className="order-1 text-right whitespace-nowrap md:px-3 md:py-3">
               <Link
                 to={`/items/${item.id}/edit`}
                 aria-label={`Edit ${item.name}`}
-                className="inline-block px-2 py-1 font-medium text-teal-800 hover:underline"
+                title="Edit"
+                className="inline-block rounded-lg p-2 align-middle text-slate-700 hover:bg-slate-200"
               >
-                Edit
+                <Pencil className="size-4" />
               </Link>
               <button
                 type="button"
                 aria-label={`Delete ${item.name}`}
                 onClick={() => onDelete(item)}
-                className="-mr-2 cursor-pointer px-2 py-1 font-medium text-red-700 hover:underline"
+                title="Delete"
+                className="-mr-2 cursor-pointer rounded-lg p-2 align-middle text-red-700 hover:bg-red-100"
               >
-                Delete
+                <Trash2 className="size-4" />
               </button>
             </td>
           </tr>
         ))}
       </tbody>
-      <tfoot className="block bg-slate-100 font-semibold md:table-footer-group">
+      <tfoot className="block bg-slate-50 font-semibold md:table-footer-group">
         <tr className="flex justify-between md:table-row">
           <td colSpan={4} className="px-3 py-3">
             Total value ({items.length} {items.length === 1 ? 'item' : 'items'})

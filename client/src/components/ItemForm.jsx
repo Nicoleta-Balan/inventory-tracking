@@ -32,7 +32,7 @@ const ItemForm = ({ initialForm = EMPTY_FORM, submitLabel, onSave }) => {
     event.preventDefault();
     setFormError(null);
 
-    const found = validateItemForm(form);
+    const found = validateItemForm(form, initialForm.serialNumber);
     if (Object.keys(found).length > 0) {
       showErrors(found);
       return;
@@ -61,13 +61,13 @@ const ItemForm = ({ initialForm = EMPTY_FORM, submitLabel, onSave }) => {
 
   return (
     // noValidate turns off the browser's own pop-up messages, because we show ours under each field
-    <form noValidate onSubmit={handleSubmit} className="max-w-2xl rounded-lg border border-slate-200 bg-white p-4 sm:p-6">
+    <form noValidate onSubmit={handleSubmit} className="card max-w-2xl p-4 sm:p-6">
       {formError && <Alert message={formError} />}
       <div className="grid gap-5 sm:grid-cols-2">
         <div className="sm:col-span-2">
           <Field label="Name" required {...fieldProps('name')} />
         </div>
-        <Field label="Serial number" required hint="Must be different for every item." {...fieldProps('serialNumber')} />
+        <Field label="Serial number" required hint="5 to 20 letters and digits: AXB 124AXY" {...fieldProps('serialNumber')} />
         <Field label="Estimated value ($)" required hint="For example 399.99" inputMode="decimal" {...fieldProps('value')} />
         <Field label="Category" hint="Pick one or type your own. Empty means Other." list="categories" {...fieldProps('category')} />
         <Field label="Purchase date" type="date" max={today()} {...fieldProps('purchaseDate')} />
