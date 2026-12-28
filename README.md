@@ -2,13 +2,13 @@
 
 Project 6, "Development of web systems". A web application that tracks personal inventory: each user has an account and a separate inventory, each item has a name, a serial number and an estimated value, and the inventory can be printed as an HTML report or exported as CSV.
 
-> **Draft, 28 December 2026.** Server and client are described from their code. What is still marked **TO BE COMPLETED** depends on the team: addresses, the team's reasons and who did what. **(PDF)** marks what the project requirements ask for.
+> **Draft, 28 December 2026.** Server and client are described from their code. What is still marked **TO BE COMPLETED** depends on the team: the team's reasons and who did what. **(PDF)** marks what the project requirements ask for.
 
 | | |
 |---|---|
-| Application | TO BE COMPLETED: Netlify address |
-| API | TO BE COMPLETED: Railway or Render address |
-| Repository | TO BE COMPLETED: GitHub address |
+| Application | <https://inventory-tracking-p6.netlify.app> |
+| API | <https://inventory-api-production-93da67f6.up.railway.app> (check: [/api/health](https://inventory-api-production-93da67f6.up.railway.app/api/health)) |
+| Repository | <https://github.com/Nicoleta-Balan/inventory-tracking> |
 | Presentation | Live, in class, on 12 January 2027 |
 | Team | Nicoleta Balan, Nicolae Irimia |
 | Group | ____ |
@@ -34,7 +34,7 @@ Source: `websys_projects_sdbis_2026.pdf`, pages 1-2 (all projects) and 14-15 (Pr
 | 9 | Tailwind CSS, responsive on mobile and desktop | Done; checked at 375 px and desktop width |
 | 10 | Sorting by name, serial number and value, in JavaScript | Done; the column headers ask the server, which sorts in JavaScript |
 | 11 | Search by name, serial number and value range (example: $100 - $500) | Done |
-| 12 | Published: React client on Netlify, Express API on Railway or Render, with a shareable link | Not published yet |
+| 12 | Published: React client on Netlify, Express API on Railway or Render, with a shareable link | Done: <https://inventory-tracking-p6.netlify.app> |
 
 ### Common baseline: mandatory
 
@@ -47,7 +47,7 @@ Source: `websys_projects_sdbis_2026.pdf`, pages 1-2 (all projects) and 14-15 (Pr
 | 17 | Environment variables, helmet, CORS restricted to the frontend origins, size limit on `express.json` | Done |
 | 18 | Passwords hashed with bcrypt and authentication with JWT. **Unclear for this project:** page 2 lists it as mandatory for all projects, page 15 lists it as a bonus for Project 6. It is built, so the project is covered in both cases | Done: `/register` and `/login` |
 | 19 | Responsive layout; loading, error and empty states; accessible forms; client validation that mirrors the server | Done |
-| 20 | GitHub repository, public or shared, with regular and meaningful commits from both team members | TO BE COMPLETED: no repository yet in this folder |
+| 20 | GitHub repository, public or shared, with regular and meaningful commits from both team members | Repository is public; TO BE COMPLETED: commits from both members |
 | 21 | At least 10 meaningful tests: Supertest for the API, Vitest and React Testing Library with mocked axios for the components | Done: 53 API tests, and 42 client tests, of which 21 are page tests with mocked axios |
 | 22 | Commented and modular source code | Done |
 
@@ -64,12 +64,12 @@ Source: `websys_projects_sdbis_2026.pdf`, pages 1-2 (all projects) and 14-15 (Pr
 
 ## 2. Architecture
 
-The client, the API and the data files exist. Netlify and Railway or Render show the planned publishing; locally both parts run on one computer.
+The client, the API and the data files exist. Online, the client is on Netlify and the API on Railway; locally both parts run on one computer.
 
 ```mermaid
 flowchart LR
     U["Browser<br/>React client"] -- "HTML, JS, CSS" --> N["Netlify<br/>static files"]
-    U -- "HTTPS + JSON (Axios)" --> E["Railway or Render<br/>Express 5 API under /api"]
+    U -- "HTTPS + JSON (Axios)" --> E["Railway<br/>Express 5 API under /api"]
     E -- "read / write" --> D[("items.json, users.json<br/>on the server")]
 ```
 
@@ -291,18 +291,18 @@ The API tests cover adding, editing and deleting, validation, duplicate serial n
 
 Last API run: 28 December 2026, all 53 passed on Node.js 22.24. Last client run: the same day and version, all 42 passed, and `npm run build` succeeded. Update these numbers if the tests change.
 
-Checked in Chromium against the real server after login was added: register, login, wrong password, log out, separate inventories, adding, the CSV, the report page and a 375 px phone width. Checked before that and not repeated: adding, editing, deleting, error messages, sorting, search by serial number and value range, CSV, printing. Not checked: Firefox, Safari and a published version.
+Checked in Chromium against the real server after login was added: register, login, wrong password, log out, separate inventories, adding, the CSV, the report page and a 375 px phone width. Checked before that and not repeated: adding, editing, deleting, error messages, sorting, search by serial number and value range, CSV, printing. Checked on the published version on 28 December 2026: the login page loads, inner addresses open directly, the API refuses requests without a login (401), and only the Netlify address is allowed by CORS. Not checked: Firefox and Safari.
 
 ## 9. Publishing
 
-**Not published yet.**
+Published on 28 December 2026: client at <https://inventory-tracking-p6.netlify.app>, API at <https://inventory-api-production-93da67f6.up.railway.app>. Settings used:
 
 | Part | Platform | Settings |
 |---|---|---|
 | Client | Netlify (named in the PDF for the React version) | base folder `client`; build command `npm run build`; publish folder `dist`; set `VITE_API_URL` before building. `client/public/_redirects` already makes inner pages survive a reload |
-| API | Railway or Render | folder `server`; start command `npm start`; `CORS_ORIGIN` set to the Netlify address; `DATA_FILE` pointing into the persistent volume, for example `/data/items.json` (`users.json` is saved next to it); `JWT_SECRET` set to a new random key; `TRUST_PROXY=1`. A new volume starts without accounts or items |
+| API | Railway, with a 0.5 GB volume mounted at `/data` | folder `server`; start command `npm start`; `CORS_ORIGIN` set to the Netlify address; `DATA_FILE` pointing into the persistent volume, `/data/items.json` (`users.json` is saved next to it); `JWT_SECRET` set to a new random key; `TRUST_PROXY=1`. A new volume starts without accounts or items |
 
-**Choose the API platform with the data file in mind.** Render's free web services lose local file changes at every redeploy, restart or spin-down, and cannot attach a persistent disk ([Render](https://render.com/docs/free)). Railway lists volumes of 0.5 GB on its Free and Trial plans ([Railway](https://docs.railway.com/volumes/reference)). With JSON files, Railway with a volume is therefore the safer choice. Checked on 28 December 2026.
+**Why Railway and not Render.** Render's free web services lose local file changes at every redeploy, restart or spin-down, and cannot attach a persistent disk ([Render](https://render.com/docs/free)). Railway lists volumes of 0.5 GB on its Free and Trial plans ([Railway](https://docs.railway.com/volumes/reference)). With JSON files, Railway with a volume is therefore the safer choice. The Railway account started on the free trial (30 days or $5 of use); after it ends, the API stops until the account moves to the Free plan or a paid one. Checked on 28 December 2026.
 
 After publishing, create an account, add an item, restart the API, and check that you can still log in and see the item.
 
